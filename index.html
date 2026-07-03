@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimal Todo - シンプルでモダンなタスク管理</title>
+    <style>
+        /* --- デザインシステム & 変数定義 --- */
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-light: #e0e7ff;
+            --success: #10b981;
+            --danger: #ef4444;
+            --danger-light: #fee2e2;
+            --border-color: #e2e8f0;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* --- 基本スタイルリセット --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 20px 16px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        /* --- メインコンテナ --- */
+        .app-container {
+            width: 100%;
+            max-width: 540px;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            padding: 32px;
+            margin-top: 40px;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px 8px;
+            }
+            .app-container {
+                padding: 20px 16px;
+                margin-top: 10px;
+                border-radius: var(--radius-md);
+            }
+        }
+
+        /* --- ヘッダー領域 --- */
+        header {
+            margin-bottom: 28px;
+        }
+
+        .header-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: -0.025em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-title svg {
+            color: var(--primary);
+        }
+
+        .header-date {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        /* --- ダッシュボード (統計) --- */
+        .stats-card {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            text-align: center;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .progress-container {
+            margin-top: 16px;
+            background-color: var(--border-color);
+            height: 6px;
+            border-radius: 9999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            background-color: var(--success);
+            height: 100%;
+            width: 0%;
+            border-radius: 9999px;
+            transition: var(--transition);
+        }
+
+        /* --- フォーム入力エリア --- */
+        .todo-form {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .input-group {
+            position: relative;
+            flex: 1;
+        }
+
+        .todo-input {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 1rem;
+            background-color: var(--bg-primary);
+            border: 2px solid transparent;
+            border-radius: var(--radius-md);
+            color: var(--text-main);
+            transition: var(--transition);
+            outline: none;
+        }
+
+        .todo-input:focus {
+            border-color: var(--primary);
+            background-color: var(--bg-card);
+            box-shadow: 0 0 0 4px var(--primary-light);
+        }
+
+        .todo-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .add-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 90px;
+        }
+
+        .add-btn:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .add-btn:active {
+            transform: translateY(1px);
+        }
+
+        @media (max-width: 480px) {
+            .todo-form {
+                flex-direction: column;
+            }
+            .add-btn {
+                padding: 14px;
+                width: 100%;
+            }
+        }
+
+        /* --- フィルタータブ --- */
+        .filter-tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+
+        .filter-btn {
+            background: none;
+            border: none;
+            padding: 6px 12px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .filter-btn:hover {
+            color: var(--text-main);
+            background-color: var(--bg-primary);
+        }
+
+        .filter-btn.active {
+            color: var(--primary);
+            background-color: var(--primary-light);
+        }
+
+        /* --- タスクリスト --- */
+        .todo-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        /* スクロールバーのカスタマイズ */
+        .todo-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .todo-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .todo-list::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 9999px;
+        }
+
+        /* リストアイテム */
+        .todo-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            gap: 12px;
+            transition: var(--transition);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .todo-item:hover {
+            border-color: #cbd5e1;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* チェックボックスとテキスト */
+        .todo-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* カスタムチェックボックス */
+        .checkbox-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+        }
+
+        .real-checkbox {
+            opacity: 0;
+            position: absolute;
+            width: 0;
+            height: 0;
+        }
+
+        .custom-checkbox {
+            width: 22px;
+            height: 22px;
+            border: 2px solid var(--text-muted);
+            border-radius: 6px;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: transparent;
+        }
+
+        .real-checkbox:checked + .custom-checkbox {
+            border-color: var(--success);
+            background-color: var(--success);
+        }
+
+        .custom-checkbox svg {
+            width: 14px;
+            height: 14px;
+            color: white;
+            display: none;
+        }
+
+        .real-checkbox:checked + .custom-checkbox svg {
+            display: block;
+        }
+
+        /* タスクテキスト */
+        .todo-text {
+            font-size: 0.95rem;
+            color: var(--text-main);
+            font-weight: 500;
+            transition: var(--transition);
+            word-break: break-word;
+        }
+
+        .todo-item.completed .todo-text {
+            color: var(--text-muted);
+            text-decoration: line-through;
+            text-decoration-thickness: 1.5px;
+        }
+
+        /* 削除ボタン */
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .delete-btn:hover {
+            color: var(--danger);
+            background-color: var(--danger-light);
+        }
+
+        /* --- 空の状態 --- */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            color: var(--border-color);
+        }
+
+        .empty-text {
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- ヘッダー -->
+        <header>
+            <h1 class="header-title">
+                <!-- チェックマークのSVG -->
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Minimal Todo
+            </h1>
+            <div class="header-date" id="current-date">2026年7月3日 金曜日</div>
+        </header>
+
+        <!-- 統計カード -->
+        <div class="stats-card">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-label">すべてのタスク</span>
+                    <span class="stat-value" id="total-count">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">完了済み</span>
+                    <span class="stat-value" id="completed-count">0</span>
+                </div>
+            </div>
+            <!-- 進捗バー -->
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+        </div>
+
+        <!-- タスク追加入力エリア -->
+        <form class="todo-form" id="todo-form">
+            <div class="input-group">
+                <input type="text" class="todo-input" id="todo-input" placeholder="新しいタスクを追加しましょう..." autocomplete="off" required>
+            </div>
+            <button type="submit" class="add-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                追加
+            </button>
+        </form>
+
+        <!-- フィルター用タブ -->
+        <div class="filter-tabs">
+            <button class="filter-btn active" data-filter="all">すべて</button>
+            <button class="filter-btn" data-filter="active">未完了</button>
+            <button class="filter-btn" data-filter="completed">完了</button>
+        </div>
+
+        <!-- タスクリスト -->
+        <ul class="todo-list" id="todo-list">
+            <!-- JavaScriptで動的に作成されます -->
+        </ul>
+    </div>
+
+    <script>
+        // --- 状態管理 (State) ---
+        let todos = [];
+        let currentFilter = 'all';
+
+        // --- DOM要素取得 ---
+        const todoForm = document.getElementById('todo-form');
+        const todoInput = document.getElementById('todo-input');
+        const todoList = document.getElementById('todo-list');
+        const totalCountEl = document.getElementById('total-count');
+        const completedCountEl = document.getElementById('completed-count');
+        const progressBar = document.getElementById('progress-bar');
+        const currentDateEl = document.getElementById('current-date');
+        const filterButtons = document.querySelectorAll('.filter-btn');
+
+        // --- 日付の表示 ---
+        function updateDate() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const today = new Date();
+            currentDateEl.textContent = today.toLocaleDateString('ja-JP', options);
+        }
+
+        // --- ローカルストレージ処理 ---
+        function loadTodos() {
+            const stored = localStorage.getItem('todo-app-tasks');
+            if (stored) {
+                try {
+                    todos = JSON.parse(stored);
+                } catch (e) {
+                    todos = [];
+                }
+            }
+        }
+
+        function saveTodos() {
+            localStorage.setItem('todo-app-tasks', JSON.stringify(todos));
+        }
+
+        // --- 統計情報の更新 ---
+        function updateStats() {
+            const total = todos.length;
+            const completed = todos.filter(t => t.completed).length;
+
+            totalCountEl.textContent = total;
+            completedCountEl.textContent = completed;
+
+            // プログレスバーの更新
+            const percentage = total === 0 ? 0 : (completed / total) * 100;
+            progressBar.style.width = `${percentage}%`;
+        }
+
+        // --- タスクの描画 (Render) ---
+        function render() {
+            // リストをクリア
+            todoList.innerHTML = '';
+
+            // フィルターの適用
+            const filteredTodos = todos.filter(todo => {
+                if (currentFilter === 'active') return !todo.completed;
+                if (currentFilter === 'completed') return todo.completed;
+                return true;
+            });
+
+            // タスクが空の場合のプレースホルダー表示
+            if (filteredTodos.length === 0) {
+                let emptyMessage = 'タスクがありません。';
+                if (currentFilter === 'active') emptyMessage = '未完了のタスクはありません。';
+                if (currentFilter === 'completed') emptyMessage = '完了したタスクはありません。';
+
+                todoList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📝</div>
+                        <p class="empty-text">${emptyMessage}</p>
+                    </div>
+                `;
+                updateStats();
+                return;
+            }
+
+            // タスクを1つずつDOMに構築
+            filteredTodos.forEach(todo => {
+                const li = document.createElement('li');
+                li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+                li.dataset.id = todo.id;
+
+                // チェックボックス、ラベル、削除ボタンを生成
+                li.innerHTML = `
+                    <div class="todo-content" onclick="toggleTodo('${todo.id}')">
+                        <div class="checkbox-wrapper">
+                            <input type="checkbox" class="real-checkbox" ${todo.completed ? 'checked' : ''} readOnly>
+                            <span class="custom-checkbox">
+                                <!-- チェックマークSVG -->
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </span>
+                        </div>
+                        <span class="todo-text">${escapeHTML(todo.text)}</span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteTodo('${todo.id}')" aria-label="タスクを削除">
+                        <!-- ゴミ箱SVG -->
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            <line x1="10" y1="11" x2="10" y2="17"></line>
+                            <line x1="14" y1="11" x2="14" y2="17"></line>
+                        </svg>
+                    </button>
+                `;
+
+                todoList.appendChild(li);
+            });
+
+            updateStats();
+        }
+
+        // --- XSS対策のサニタイズ関数 ---
+        function escapeHTML(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // --- アクション処理 ---
+
+        // タスク追加
+        todoForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = todoInput.value.trim();
+            if (!text) return;
+
+            const newTodo = {
+                id: Date.now().toString(),
+                text: text,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+
+            todos.unshift(newTodo); // 新しいものを先頭に追加
+            saveTodos();
+            todoInput.value = '';
+            render();
+        });
+
+        // タスク状態の切り替え
+        window.toggleTodo = function(id) {
+            todos = todos.map(todo => {
+                if (todo.id === id) {
+                    return { ...todo, completed: !todo.completed };
+                }
+                return todo;
+            });
+            saveTodos();
+            render();
+        };
+
+        // タスク削除
+        window.deleteTodo = function(id) {
+            todos = todos.filter(todo => todo.id !== id);
+            saveTodos();
+            render();
+        };
+
+        // フィルターボタン切り替え
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                filterButtons.forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentFilter = e.target.dataset.filter;
+                render();
+            });
+        });
+
+        // --- 初期化処理 ---
+        window.onload = function() {
+            updateDate();
+            loadTodos();
+            render();
+        };
+    </script>
+</body>
+</html>
